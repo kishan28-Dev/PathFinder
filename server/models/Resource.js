@@ -23,9 +23,6 @@ const resourceSchema = new mongoose.Schema(
     description: { type: String, default: '' },
     tags: [{ type: String, trim: true, lowercase: true }],
     isActive: { type: Boolean, default: true },
-    // Sentence embedding of title + description + tags, used for meaning-based search
-    // (see services/embeddingService.js). Hidden from normal queries because it is large.
-    embedding: { type: [Number], default: undefined, select: false },
   },
   { timestamps: true }
 );

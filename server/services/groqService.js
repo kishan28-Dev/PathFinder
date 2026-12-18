@@ -14,6 +14,7 @@ const { buildResourceRankingPrompt } = require('../prompts/resourcePrompts');
 const { buildResourceGuidancePrompt } = require('../prompts/resourceGuidancePrompts');
 const {
   buildMentorSystemPrompt,
+  buildInterviewSystemPrompt,
   buildInterviewReportPrompt,
   buildMemorySummaryPrompt,
 } = require('../prompts/mentorPrompts');
@@ -244,10 +245,10 @@ async function generateResourceGuidance({ skillName, careerName, preferences }) 
   });
 }
 
-// Simple (non-streaming, no tools) mentor reply. The full mentor with tools and
-// streaming lives in services/mentorService.js.
-async function generateMentorResponse({ context, history, message }) {
-  const system = buildMentorSystemPrompt(context);
+// One non-streaming mentor or mock-interview reply.
+async function generateMentorResponse({ context, history, message, mode = 'mentor' }) {
+  const system =
+    mode === 'interview' ? buildInterviewSystemPrompt(context) : buildMentorSystemPrompt(context);
   const messages = [
     ...history.map((m) => ({ role: m.role, content: m.content })),
     { role: 'user', content: message },

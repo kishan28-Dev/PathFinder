@@ -8,7 +8,7 @@ import Modal from '../components/common/Modal';
 import ProgressBar from '../components/common/ProgressBar';
 import {
   getMentorHistory,
-  streamMentorMessage,
+  sendMentorMessage,
   clearMentorHistory,
   startInterview,
   answerInterview,
@@ -19,8 +19,8 @@ import { getErrorMessage } from '../services/api';
 const SUGGESTIONS = [
   'What should I learn this week?',
   "I don't understand this topic. Can you explain it simply?",
-  'Find me a good free resource for my weakest skill.',
-  'I finished the first topic of my current phase.',
+  'How can I find a good free resource for my weakest skill?',
+  'How do I mark the first topic of my current phase complete?',
 ];
 
 let localId = 0;
@@ -72,7 +72,6 @@ function ChatWindow({
   headerRight,
   messages,
   busy,
-  toolStatus,
   error,
   emptyState,
   input,
@@ -85,9 +84,7 @@ function ChatWindow({
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, busy, toolStatus]);
-
-  const lastIsStreamingAssistant = busy && messages[messages.length - 1]?.role === 'assistant';
+  }, [messages, busy]);
 
   return (
     <Card className="flex flex-1 flex-col overflow-hidden p-0">
@@ -116,10 +113,10 @@ function ChatWindow({
           </div>
         ))}
 
-        {busy && (toolStatus || !lastIsStreamingAssistant) && (
+        {busy && (
           <div className="flex justify-start">
             <div className="flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2.5 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> {toolStatus ? `${toolStatus}...` : 'Thinking...'}
+              <Loader2 className="h-4 w-4 animate-spin" /> Thinking...
             </div>
           </div>
         )}
@@ -160,27 +157,6 @@ function ChatWindow({
   );
 }
 
-// Appends a streamed piece of text to the last (assistant) message.
-function appendToLastAssistant(setMessages, text) {
-  setMessages((list) => {
-    const last = list[list.length - 1];
-    if (last?.role === 'assistant' && last.streaming) {
-      return [...list.slice(0, -1), { ...last, content: last.content + text }];
-    }
-    return [...list, { _id: nextLocalId(), role: 'assistant', content: text, streaming: true }];
-  });
-}
-
-function finishStreaming(setMessages, finalText) {
-  setMessages((list) => {
-    const last = list[list.length - 1];
-    if (last?.role === 'assistant' && last.streaming) {
-      return [...list.slice(0, -1), { ...last, content: finalText || last.content, streaming: false }];
-    }
-    return finalText ? [...list, { _id: nextLocalId(), role: 'assistant', content: finalText }] : list;
-  });
-}
-
 // ---------------- Mentor chat ----------------
 
 function MentorChat() {
@@ -188,7 +164,6 @@ function MentorChat() {
   const [loading, setLoading] = useState(true);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [toolStatus, setToolStatus] = useState('');
   const [error, setError] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -206,24 +181,15 @@ function MentorChat() {
     setMessages((m) => [...m, { role: 'user', content: message, _id: nextLocalId() }]);
     setInput('');
     setBusy(true);
-    setToolStatus('');
     setError('');
 
     try {
-      const done = await streamMentorMessage(message, {
-        onToken: (t) => {
-          setToolStatus('');
-          appendToLastAssistant(setMessages, t);
-        },
-        onTool: (label) => setToolStatus(label),
-      });
-      finishStreaming(setMessages, done.reply);
+      const { reply } = await sendMentorMessage(message);
+      setMessages((m) => [...m, { role: 'assistant', content: reply, _id: nextLocalId() }]);
     } catch (err) {
-      finishStreaming(setMessages, '');
       setError(getErrorMessage(err));
     } finally {
       setBusy(false);
-      setToolStatus('');
     }
   };
 
@@ -257,7 +223,6 @@ function MentorChat() {
         }
         messages={messages}
         busy={busy}
-        toolStatus={toolStatus}
         error={error}
         input={input}
         setInput={setInput}
@@ -267,8 +232,9 @@ function MentorChat() {
           <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
             <Sparkles className="mb-3 h-8 w-8 text-brand-300" />
             <p className="max-w-md text-sm">
-              Ask about your roadmap, a topic you're stuck on, or what to learn next. Your mentor can read
-              your roadmap and scores, search verified resources, and mark topics done for you.
+              Ask about your roadmap, a topic you're stuck on, or what to learn next. Your mentor uses your
+              profile, roadmap, and scores to personalize guidance. Browse the Resources page to find learning
+              materials and update your progress from your roadmap.
             </p>
             <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {SUGGESTIONS.map((s) => (
@@ -327,11 +293,10 @@ function MockInterview() {
     setError('');
     setBusy(true);
     try {
-      const done = await startInterview({ onToken: (t) => appendToLastAssistant(setMessages, t) });
-      finishStreaming(setMessages, done.reply);
+      const done = await startInterview();
+      setMessages([{ role: 'assistant', content: done.reply, _id: nextLocalId() }]);
       setSessionId(done.sessionId);
     } catch (err) {
-      finishStreaming(setMessages, '');
       setError(getErrorMessage(err));
     } finally {
       setBusy(false);
@@ -346,12 +311,9 @@ function MockInterview() {
     setBusy(true);
     setError('');
     try {
-      const done = await answerInterview(sessionId, message, {
-        onToken: (t) => appendToLastAssistant(setMessages, t),
-      });
-      finishStreaming(setMessages, done.reply);
+      const { reply } = await answerInterview(sessionId, message);
+      setMessages((m) => [...m, { role: 'assistant', content: reply, _id: nextLocalId() }]);
     } catch (err) {
-      finishStreaming(setMessages, '');
       setError(getErrorMessage(err));
     } finally {
       setBusy(false);
@@ -380,7 +342,7 @@ function MockInterview() {
           after each answer. At the end you get a score and tips.
         </p>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-        <Button className="mt-5" onClick={start}>
+        <Button className="mt-5" onClick={start} loading={busy}>
           Start Interview
         </Button>
       </Card>

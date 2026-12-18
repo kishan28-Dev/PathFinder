@@ -8,7 +8,6 @@ const Resource = require('../models/Resource');
 const skillsData = require('./data.skills');
 const careersData = require('./data.careers');
 const resourcesData = require('./data.resources');
-const { embedAllResources } = require('../services/embeddingService');
 
 async function seed() {
   await connectDB();
@@ -49,17 +48,6 @@ async function seed() {
   console.log(`  - ${insertedSkills.length} skills`);
   console.log(`  - ${careersToInsert.length} careers`);
   console.log(`  - ${resourcesToInsert.length} resources`);
-
-  // Meaning-based search needs an embedding for each resource. This downloads a small
-  // model (~25 MB) the first time. If it fails (e.g. no internet), seeding still
-  // succeeded — run "npm run embed" later.
-  console.log('[seed] Computing search embeddings for resources (first run downloads a small model)...');
-  try {
-    const { embedded, total } = await embedAllResources({ force: true });
-    console.log(`[seed] Embedded ${embedded}/${total} resources.`);
-  } catch (err) {
-    console.warn('[seed] Skipped embeddings:', err.message, '- run "npm run embed" later.');
-  }
 
   await mongoose.disconnect();
   process.exit(0);

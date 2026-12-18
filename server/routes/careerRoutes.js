@@ -4,7 +4,6 @@ const { requireAuth, attachUserProfile } = require('../middleware/auth');
 const { aiRateLimiter } = require('../middleware/rateLimiter');
 const { validateBody } = require('../middleware/validate');
 const { z } = require('zod');
-const { attachRequestContext } = require('../utils/requestContext');
 
 const router = express.Router();
 
@@ -25,7 +24,6 @@ router.post(
   '/recommend',
   requireAuth,
   attachUserProfile,
-  attachRequestContext,
   aiRateLimiter,
   validateBody(recommendSchema),
   recommendCareer

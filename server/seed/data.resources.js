@@ -85,7 +85,7 @@ module.exports = [
   { skillSlug: 'deep-learning', title: 'Practical Deep Learning for Coders', provider: 'fast.ai', url: 'https://course.fast.ai/', type: 'course', level: 'advanced', duration: 'Self-paced', rating: 4.8, tags: ['deep-learning'], description: 'A free, project-first deep learning course from the fast.ai team.' },
 
   // NLP
-  { skillSlug: 'nlp', title: 'NLP Course', provider: 'Hugging Face', url: 'https://huggingface.co/learn/nlp-course', type: 'course', level: 'advanced', duration: 'Self-paced', rating: 4.7, tags: ['nlp', 'transformers'], description: 'A free course on modern NLP using the Hugging Face ecosystem.' },
+  { skillSlug: 'nlp', title: 'NLP Course', provider: 'Hugging Face', url: 'https://huggingface.co/learn/nlp-course', type: 'course', level: 'advanced', duration: 'Self-paced', rating: 4.7, tags: ['nlp'], description: 'A free course on modern NLP using the Hugging Face ecosystem.' },
 
   // Cybersecurity Fundamentals
   { skillSlug: 'cybersecurity-fundamentals', title: 'Free Courses', provider: 'Cybrary', url: 'https://www.cybrary.it/', type: 'course', level: 'beginner', duration: 'Self-paced', rating: 4.4, tags: ['security'], description: 'A large catalog of free introductory cybersecurity courses.' },

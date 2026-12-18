@@ -3,7 +3,7 @@ const { sendSuccess } = require('../utils/apiResponse');
 const { listResources } = require('../services/resourceService');
 const { getRecommendationsForUser } = require('../services/recommendationService');
 
-// GET /api/resources — browse the catalog. `q` does a meaning-based search.
+// GET /api/resources — browse the catalog. `q` matches resource text.
 // Query values are validated (and page size capped at 50) by resourceQuerySchema.
 const getResources = asyncHandler(async (req, res) => {
   const { q, skill, type, level, isFree, page, limit } = req.validatedQuery;

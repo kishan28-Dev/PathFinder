@@ -15,5 +15,3 @@ export const adminDeleteResource = (id) => api.delete(`/admin/resources/${id}`).
 
 export const adminGetAiUsage = (days = 7) =>
   api.get('/admin/ai-usage', { params: { days } }).then((r) => r.data.data);
-export const adminEmbedResources = (force = false) =>
-  api.post('/admin/resources/embed', { force }).then((r) => r.data.data);

@@ -100,7 +100,7 @@ export default function ResourcesPage() {
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder='Search by meaning, e.g. "make websites responsive"'
+                placeholder="Search by title, description, provider, or tag"
                 className="w-72 rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 maxLength={200}
               />
@@ -138,12 +138,6 @@ export default function ResourcesPage() {
 
         {!catalogLoading && !error && catalog.items.length === 0 && (
           <EmptyState className="mt-6" icon={BookOpen} title="No resources match these filters" />
-        )}
-
-        {!catalogLoading && query && catalog.searchMode === 'semantic' && catalog.items.length > 0 && (
-          <p className="mt-3 text-xs text-slate-400">
-            Smart search: showing resources closest in meaning to "{query}".
-          </p>
         )}
 
         {!catalogLoading && catalog.items.length > 0 && (

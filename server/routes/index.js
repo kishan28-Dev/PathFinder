@@ -1,7 +1,6 @@
 const express = require('express');
 const { requireAuth, attachUserProfile } = require('../middleware/auth');
 const { apiRateLimiter } = require('../middleware/rateLimiter');
-const { attachRequestContext } = require('../utils/requestContext');
 
 const authRoutes = require('./authRoutes');
 const profileRoutes = require('./profileRoutes');
@@ -24,9 +23,7 @@ router.use('/skills', skillRoutes);
 
 // Everything else requires a verified Clerk session. requireAuth checks the session;
 // attachUserProfile loads (or lazily creates) the linked MongoDB UserProfile.
-// attachRequestContext remembers the user for this request, so every AI call can be
-// logged against the user who caused it (see the admin "AI Usage" page).
-router.use(requireAuth, attachUserProfile, attachRequestContext);
+router.use(requireAuth, attachUserProfile);
 
 router.use('/auth', authRoutes);
 router.use('/profile', profileRoutes);

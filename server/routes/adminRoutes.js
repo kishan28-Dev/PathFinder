@@ -4,7 +4,6 @@ const {
   skills,
   resources,
   setUserRole,
-  embedResources,
   aiUsage,
 } = require('../controllers/adminController');
 const { requireAdmin } = require('../middleware/auth');
@@ -41,7 +40,6 @@ router.post('/resources', validateBody(resourceSchema), resources.create);
 router.put('/resources/:id', validateBody(resourceUpdateSchema), resources.update);
 router.delete('/resources/:id', resources.remove);
 
-router.post('/resources/embed', embedResources);
 router.get('/ai-usage', aiUsage);
 
 router.put('/users/:id/role', validateBody(z.object({ role: z.enum(['user', 'admin']) })), setUserRole);

@@ -1,7 +1,6 @@
 const express = require('express');
 const {
   chat,
-  chatStream,
   getHistory,
   clearHistory,
   interviewStart,
@@ -19,7 +18,6 @@ const { aiRateLimiter } = require('../middleware/rateLimiter');
 const router = express.Router();
 
 router.post('/chat', aiRateLimiter, validateBody(mentorChatSchema), chat);
-router.post('/chat/stream', aiRateLimiter, validateBody(mentorChatSchema), chatStream);
 router.get('/history', getHistory);
 router.delete('/history', clearHistory);
 

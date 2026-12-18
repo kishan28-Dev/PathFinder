@@ -1,7 +1,6 @@
 const Resource = require('../models/Resource');
 const Skill = require('../models/Skill');
 const { findMatchingSkill, escapeRegex } = require('../utils/skillNameMatch');
-const { semanticSearchResources } = require('./embeddingService');
 
 const MAX_PAGE_SIZE = 50;
 
@@ -28,9 +27,7 @@ function levelFilter(level) {
  * Finds real, verified candidate resources for a given skill name from MongoDB.
  *
  * 1. If the skill exists in our catalog, return its resources.
- * 2. If not (common for AI-written or custom skill names), try a meaning-based search
- *    over all verified resources — e.g. "Responsive web design" still finds CSS
- *    resources. Only close matches are accepted.
+ * 2. If not (common for AI-written or custom skill names), search resource text.
  * 3. Otherwise return [] — we never fabricate resources.
  */
 async function findCandidateResourcesForSkill(skillName, { level, resourcePreference, limit = 10 } = {}) {
@@ -44,17 +41,21 @@ async function findCandidateResourcesForSkill(skillName, { level, resourcePrefer
     return Resource.find(query).sort({ rating: -1 }).limit(limit).lean();
   }
 
-  try {
-    const semantic = await semanticSearchResources(skillName, {
-      limit,
-      minSimilarity: 0.45,
-      filter: (r) => resourcePreference !== 'only-free' || r.isFree,
-    });
-    return semantic || [];
-  } catch (err) {
-    console.warn('[resources] semantic fallback failed:', err.message);
-    return [];
-  }
+  const search = String(skillName || '').trim();
+  if (!search) return [];
+  const query = {
+    isActive: true,
+    $or: [
+      { title: new RegExp(escapeRegex(search), 'i') },
+      { description: new RegExp(escapeRegex(search), 'i') },
+      { tags: new RegExp(escapeRegex(search), 'i') },
+      { provider: new RegExp(escapeRegex(search), 'i') },
+    ],
+  };
+  if (resourcePreference === 'only-free') query.isFree = true;
+  const levels = levelFilter(level);
+  if (levels) query.level = levels;
+  return Resource.find(query).sort({ rating: -1 }).limit(limit).lean();
 }
 
 function toCandidateSummary(resource) {
@@ -90,31 +91,8 @@ async function listResources({ q, skillSlug, type, isFree, level, page = 1, limi
     query.skill = skillDoc ? skillDoc._id : null;
   }
 
-  // Search box: meaning-based search first, keyword search if that is not available.
+  // Search resource text with a case-insensitive keyword match.
   if (q && q.trim()) {
-    const matchesFilters = (r) =>
-      (!type || r.type === type) &&
-      (typeof isFree !== 'boolean' || r.isFree === isFree) &&
-      (!level || r.level === level) &&
-      (!query.skill || String(r.skill?._id || r.skill) === String(query.skill));
-
-    const semantic = await semanticSearchResources(q, {
-      limit: 200,
-      minSimilarity: 0.25,
-      filter: matchesFilters,
-    }).catch(() => null);
-    if (semantic) {
-      const start = (paging.page - 1) * paging.limit;
-      return {
-        items: semantic.slice(start, start + paging.limit),
-        total: semantic.length,
-        page: paging.page,
-        limit: paging.limit,
-        totalPages: Math.max(1, Math.ceil(semantic.length / paging.limit)),
-        searchMode: 'semantic',
-      };
-    }
-
     const pattern = new RegExp(escapeRegex(q.trim()), 'i');
     query.$or = [{ title: pattern }, { description: pattern }, { tags: pattern }, { provider: pattern }];
   }
@@ -136,7 +114,6 @@ async function listResources({ q, skillSlug, type, isFree, level, page = 1, limi
     page: paging.page,
     limit: paging.limit,
     totalPages: Math.max(1, Math.ceil(total / paging.limit)),
-    searchMode: q ? 'keyword' : 'none',
   };
 }
 

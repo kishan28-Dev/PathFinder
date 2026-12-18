@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import Card from '../common/Card';
 import Button from '../common/Button';
 import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorState from '../common/ErrorState';
-import { adminGetAiUsage, adminEmbedResources } from '../../services/adminApi';
+import { adminGetAiUsage } from '../../services/adminApi';
 import { getErrorMessage } from '../../services/api';
 
 const FEATURE_LABELS = {
@@ -25,16 +25,12 @@ const FEATURE_LABELS = {
   'weekly-report': 'Weekly report',
 };
 
-// Admin view of the AI usage log: how many AI calls each feature makes, failures,
-// cache hits, fallback-model use, tokens and speed.
+// Admin view of the AI usage log: calls, failures, cache hits, tokens and speed.
 export default function AiUsageTab() {
   const [days, setDays] = useState(7);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [embedding, setEmbedding] = useState(false);
-  const [embedMessage, setEmbedMessage] = useState('');
-
   const load = useCallback(() => {
     setLoading(true);
     setError('');
@@ -45,23 +41,6 @@ export default function AiUsageTab() {
   }, [days]);
 
   useEffect(load, [load]);
-
-  const rebuildSearch = async () => {
-    setEmbedding(true);
-    setEmbedMessage('');
-    try {
-      const r = await adminEmbedResources(true);
-      setEmbedMessage(
-        r.embedded === r.total
-          ? `Search index rebuilt for ${r.embedded} resources.`
-          : `Only ${r.embedded} of ${r.total} done — the embedding model could not be loaded on the server.`
-      );
-    } catch (err) {
-      setEmbedMessage(getErrorMessage(err));
-    } finally {
-      setEmbedding(false);
-    }
-  };
 
   if (loading) return <LoadingSpinner label="Loading AI usage..." />;
   if (error) return <ErrorState message={error} onRetry={load} />;
@@ -82,23 +61,16 @@ export default function AiUsageTab() {
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
         </select>
-        <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={load}>
-            <RefreshCw className="h-4 w-4" /> Refresh
-          </Button>
-          <Button size="sm" variant="secondary" onClick={rebuildSearch} loading={embedding}>
-            <Search className="h-4 w-4" /> Rebuild smart search
-          </Button>
-        </div>
+        <Button size="sm" variant="secondary" onClick={load}>
+          <RefreshCw className="h-4 w-4" /> Refresh
+        </Button>
       </div>
-      {embedMessage && <p className="text-sm text-slate-600">{embedMessage}</p>}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="AI calls" value={totals.calls} />
         <StatCard label="Failures" value={`${totals.failures} (${failRate}%)`} warn={failRate > 10} />
         <StatCard label="Served from cache" value={`${totals.cacheHits} (${cacheRate}%)`} />
         <StatCard label="Tokens used" value={totals.tokens.toLocaleString()} />
-        <StatCard label="Active users" value={totals.activeUsers} />
       </div>
 
       <Card>
@@ -114,7 +86,6 @@ export default function AiUsageTab() {
                   <th className="py-2 pr-4 text-right">Calls</th>
                   <th className="py-2 pr-4 text-right">Failed</th>
                   <th className="py-2 pr-4 text-right">Cached</th>
-                  <th className="py-2 pr-4 text-right">Fallback</th>
                   <th className="py-2 pr-4 text-right">Tokens</th>
                   <th className="py-2 text-right">Avg time</th>
                 </tr>
@@ -130,7 +101,6 @@ export default function AiUsageTab() {
                       {f.failures}
                     </td>
                     <td className="py-2 pr-4 text-right">{f.cacheHits}</td>
-                    <td className="py-2 pr-4 text-right">{f.fallbackCalls}</td>
                     <td className="py-2 pr-4 text-right">
                       {(f.promptTokens + f.completionTokens).toLocaleString()}
                     </td>
