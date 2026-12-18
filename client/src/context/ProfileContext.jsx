@@ -1,9 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
-import { getProfile } from '../services/profileApi';
+import { getProfile, updateProfile } from '../services/profileApi';
 import { getErrorMessage } from '../services/api';
 
 const ProfileContext = createContext(null);
+
+function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return '';
+  }
+}
 
 // Loads the CareerPath AI profile (separate from Clerk's own user object) once per
 // signed-in session and shares it across onboarding, dashboard, and profile pages so
@@ -14,14 +22,28 @@ export function ProfileProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  // { silent: true } refreshes in the background without showing the full-page loader
+  // (the loader unmounts the current page, which would wipe its state).
+  const refresh = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
-      const data = await getProfile();
+      let data = await getProfile();
+
+      // Tell the server the learner's timezone so streak days and the weekly report are
+      // counted in their local time (e.g. India), not the server's UTC time.
+      const tz = browserTimezone();
+      if (tz && data && data.timezone !== tz) {
+        try {
+          data = await updateProfile({ timezone: tz });
+        } catch {
+          // Not critical — keep the profile we already have.
+        }
+      }
+
       setProfile(data);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (!silent) setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }

@@ -2,10 +2,14 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess, sendError } = require('../utils/apiResponse');
 const Roadmap = require('../models/Roadmap');
 const Progress = require('../models/Progress');
+const { syncProgressDoc } = require('../services/roadmapItemService');
+const ActivityLog = require('../models/ActivityLog');
 const AssessmentResult = require('../models/AssessmentResult');
 const { resolveCareerContext } = require('../services/careerContextService');
 const { buildPersonalizedRoadmap } = require('../services/roadmapService');
+const { reviewPhaseProject } = require('../services/projectReviewService');
 const groqService = require('../services/groqService');
+const { touchStreak } = require('../utils/streak');
 
 // POST /api/roadmap/generate — generates once per meaningful change (see spec section 49
 // on avoiding unnecessary AI calls). Requires a completed assessment so the roadmap is
@@ -42,28 +46,36 @@ const generateRoadmap = asyncHandler(async (req, res) => {
     gapDetails: skillGap.details,
   });
 
+  // Create the new roadmap first, THEN deactivate the old one, so a failure in between
+  // never leaves the learner with no active roadmap.
   const previousActive = await Roadmap.findOne({ user: profile._id, isActive: true });
-  const nextVersion = previousActive ? previousActive.version + 1 : 1;
-  if (previousActive) {
-    previousActive.isActive = false;
-    await previousActive.save();
-  }
-
   const roadmap = await Roadmap.create({
     user: profile._id,
     career: careerContext.careerId,
     ...roadmapData,
     sourceAssessmentResult: latestResult._id,
-    version: nextVersion,
+    version: previousActive ? previousActive.version + 1 : 1,
     isActive: true,
   });
+  await Roadmap.updateMany(
+    { user: profile._id, isActive: true, _id: { $ne: roadmap._id } },
+    { isActive: false }
+  );
 
   profile.currentRoadmap = roadmap._id;
   await profile.save();
 
   await Progress.findOneAndUpdate(
     { user: profile._id },
-    { user: profile._id, roadmap: roadmap._id, overallProgress: 0, completedTopics: [], completedResources: [], completedProjects: [], currentPhaseIndex: 0 },
+    {
+      user: profile._id,
+      roadmap: roadmap._id,
+      overallProgress: 0,
+      completedTopics: [],
+      completedResources: [],
+      completedProjects: [],
+      currentPhaseIndex: 0,
+    },
     { upsert: true, new: true }
   );
 
@@ -78,4 +90,27 @@ const getRoadmap = asyncHandler(async (req, res) => {
   sendSuccess(res, roadmap || null);
 });
 
-module.exports = { generateRoadmap, getRoadmap };
+// POST /api/roadmap/project-review — AI reviews the learner's GitHub repo for a phase
+// project. If it passes, the project is marked complete automatically.
+const reviewProject = asyncHandler(async (req, res) => {
+  const profile = req.userProfile;
+  const { roadmap, review, newlyCompleted, currentPhaseIndex } = await reviewPhaseProject(profile, req.body);
+
+  const progress = await syncProgressDoc(profile, roadmap, currentPhaseIndex);
+
+  if (newlyCompleted) {
+    touchStreak(profile.streak, profile.timezone);
+    await profile.save();
+    const phase = roadmap.phases.find((p) => p.order === req.body.phaseOrder);
+    await ActivityLog.create({
+      user: profile._id,
+      type: 'project-completed',
+      detail: phase?.project?.title || '',
+    });
+  }
+
+  await roadmap.populate('phases.resources.resource');
+  sendSuccess(res, { roadmap, progress, review });
+});
+
+module.exports = { generateRoadmap, getRoadmap, reviewProject };

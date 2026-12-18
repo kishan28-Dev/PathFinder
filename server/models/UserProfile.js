@@ -55,10 +55,21 @@ const userProfileSchema = new mongoose.Schema(
 
     currentRoadmap: { type: mongoose.Schema.Types.ObjectId, ref: 'Roadmap', default: null },
 
+    // IANA timezone of the learner (e.g. "Asia/Kolkata"), sent by the browser. Used so
+    // the learning streak and the weekly report count days in the learner's own time.
+    timezone: { type: String, default: 'UTC' },
+
     streak: {
       current: { type: Number, default: 0 },
       longest: { type: Number, default: 0 },
       lastActiveDate: { type: Date, default: null },
+    },
+
+    // Long-term memory for the AI mentor: an AI-written summary of older chat messages,
+    // so the mentor still "remembers" them after they fall out of the recent window.
+    mentorMemory: {
+      summary: { type: String, default: '' },
+      summarizedUntil: { type: Date, default: null },
     },
   },
   { timestamps: true }

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import AppNavbar from '../components/layout/AppNavbar';
 import { X } from 'lucide-react';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 
 const TITLES = {
   '/dashboard': 'Dashboard',
@@ -52,7 +53,10 @@ export default function AppLayout() {
         <AppNavbar onMenuClick={() => setMobileOpen(true)} title={titleForPath(location.pathname)} />
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            {/* Pages are lazy-loaded: keep the sidebar/navbar visible while a page loads. */}
+            <Suspense fallback={<LoadingSpinner fullScreen label="Loading..." />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

@@ -30,6 +30,28 @@ const resourceGuidanceSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// AI review of the learner's GitHub repo for a phase project (see services/projectReviewService.js).
+const projectReviewSchema = new mongoose.Schema(
+  {
+    repoUrl: { type: String, required: true },
+    score: { type: Number, min: 0, max: 100, required: true },
+    passed: { type: Boolean, default: false },
+    summary: { type: String, default: '' },
+    strengths: [{ type: String }],
+    improvements: [{ type: String }],
+    requirementsMet: [
+      {
+        _id: false,
+        requirement: { type: String, required: true },
+        met: { type: Boolean, default: false },
+        note: { type: String, default: '' },
+      },
+    ],
+    reviewedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const projectSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
@@ -41,6 +63,7 @@ const projectSchema = new mongoose.Schema(
     estimatedTime: { type: String, default: '' },
     expectedOutcome: { type: String, default: '' },
     completed: { type: Boolean, default: false },
+    review: { type: projectReviewSchema, default: null },
   },
   { _id: false }
 );

@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, ChevronDown, ChevronUp, Rocket } from 'lucide-rea
 import Card from '../common/Card';
 import ResourceCard from '../common/ResourceCard';
 import ResourceGuidanceCard from '../common/ResourceGuidanceCard';
+import ProjectReview from './ProjectReview';
 
 const STATUS_STYLES = {
   completed: { badge: 'bg-emerald-50 text-emerald-700', label: 'Completed' },
@@ -10,23 +11,40 @@ const STATUS_STYLES = {
   upcoming: { badge: 'bg-slate-100 text-slate-500', label: 'Upcoming' },
 };
 
-export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, onToggleProject }) {
+export default function RoadmapPhase({
+  phase,
+  onToggleTopic,
+  onToggleResource,
+  onToggleProject,
+  onReviewProject,
+}) {
   const [open, setOpen] = useState(phase.status !== 'upcoming');
   const style = STATUS_STYLES[phase.status] || STATUS_STYLES.upcoming;
 
   return (
     <Card className={phase.status === 'current' ? 'border-brand-300 ring-1 ring-brand-100' : ''}>
-      <button className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen((o) => !o)}>
+      <button
+        className="flex w-full items-start justify-between gap-3 text-left"
+        onClick={() => setOpen((o) => !o)}
+      >
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-slate-400">PHASE {phase.order}</span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${style.badge}`}>{style.label}</span>
-            {phase.estimatedDuration && <span className="text-xs text-slate-400">{phase.estimatedDuration}</span>}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${style.badge}`}>
+              {style.label}
+            </span>
+            {phase.estimatedDuration && (
+              <span className="text-xs text-slate-400">{phase.estimatedDuration}</span>
+            )}
           </div>
           <h3 className="mt-1 text-base font-bold text-slate-900">{phase.title}</h3>
           <p className="mt-1 text-sm text-slate-500">{phase.description}</p>
         </div>
-        {open ? <ChevronUp className="h-5 w-5 shrink-0 text-slate-400" /> : <ChevronDown className="h-5 w-5 shrink-0 text-slate-400" />}
+        {open ? (
+          <ChevronUp className="h-5 w-5 shrink-0 text-slate-400" />
+        ) : (
+          <ChevronDown className="h-5 w-5 shrink-0 text-slate-400" />
+        )}
       </button>
 
       {open && (
@@ -46,7 +64,9 @@ export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, o
                       ) : (
                         <Circle className="h-4 w-4 shrink-0 text-slate-300" />
                       )}
-                      <span className={topic.completed ? 'text-slate-400 line-through' : 'text-slate-700'}>{topic.title}</span>
+                      <span className={topic.completed ? 'text-slate-400 line-through' : 'text-slate-700'}>
+                        {topic.title}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -80,7 +100,12 @@ export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, o
                   />
                 ))}
                 {phase.resourceGuidance?.map((g) => (
-                  <ResourceGuidanceCard key={g.skill} skill={g.skill} guidance={g.guidance} suggestedSearchTerms={g.suggestedSearchTerms} />
+                  <ResourceGuidanceCard
+                    key={g.skill}
+                    skill={g.skill}
+                    guidance={g.guidance}
+                    suggestedSearchTerms={g.suggestedSearchTerms}
+                  />
                 ))}
               </div>
             </div>
@@ -93,8 +118,15 @@ export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, o
                   <Rocket className="h-4 w-4 text-brand-600" />
                   <h4 className="font-semibold text-slate-900">Project: {phase.project.title}</h4>
                 </div>
-                <button onClick={() => onToggleProject(!phase.project.completed)} className="shrink-0 text-slate-400 hover:text-brand-600">
-                  {phase.project.completed ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : <Circle className="h-5 w-5" />}
+                <button
+                  onClick={() => onToggleProject(!phase.project.completed)}
+                  className="shrink-0 text-slate-400 hover:text-brand-600"
+                >
+                  {phase.project.completed ? (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                  ) : (
+                    <Circle className="h-5 w-5" />
+                  )}
                 </button>
               </div>
               <p className="mt-2 text-sm text-slate-600">{phase.project.description}</p>
@@ -110,7 +142,9 @@ export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, o
               )}
               {phase.project.bonusFeatures?.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Bonus Features</p>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    Bonus Features
+                  </p>
                   <ul className="mt-1 list-inside list-disc space-y-1 text-sm text-slate-600">
                     {phase.project.bonusFeatures.map((r, idx) => (
                       <li key={idx}>{r}</li>
@@ -122,6 +156,7 @@ export default function RoadmapPhase({ phase, onToggleTopic, onToggleResource, o
                 <span className="capitalize">{phase.project.difficulty}</span>
                 {phase.project.estimatedTime && <span>· {phase.project.estimatedTime}</span>}
               </div>
+              {onReviewProject && <ProjectReview review={phase.project.review} onSubmit={onReviewProject} />}
             </div>
           )}
         </div>

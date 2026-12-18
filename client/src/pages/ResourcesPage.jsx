@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Search } from 'lucide-react';
 import Card from '../components/common/Card';
 import ResourceCard from '../components/common/ResourceCard';
 import ResourceGuidanceCard from '../components/common/ResourceGuidanceCard';
@@ -21,6 +21,17 @@ export default function ResourcesPage() {
   const [freeOnly, setFreeOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [query, setQuery] = useState('');
+
+  // Wait until the learner stops typing for a moment before searching.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(searchInput.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   useEffect(() => {
     getRecommendedResources()
@@ -33,6 +44,7 @@ export default function ResourcesPage() {
     setCatalogLoading(true);
     setError('');
     const params = { page, limit: 12 };
+    if (query) params.q = query;
     if (type) params.type = type;
     if (freeOnly) params.isFree = true;
 
@@ -40,7 +52,7 @@ export default function ResourcesPage() {
       .then(setCatalog)
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setCatalogLoading(false));
-  }, [type, freeOnly, page]);
+  }, [type, freeOnly, page, query]);
 
   return (
     <div className="space-y-8">
@@ -55,7 +67,9 @@ export default function ResourcesPage() {
             className="mt-6"
             icon={BookOpen}
             title="No recommendations yet"
-            description={recommended?.message || 'Take an assessment to get resources tailored to your skill gaps.'}
+            description={
+              recommended?.message || 'Take an assessment to get resources tailored to your skill gaps.'
+            }
           />
         )}
 
@@ -65,7 +79,12 @@ export default function ResourcesPage() {
               <ResourceCard key={`${skill}-${resource._id}`} resource={resource} isBest reason={reason} />
             ))}
             {recommended.guidance?.map((g) => (
-              <ResourceGuidanceCard key={g.skill} skill={g.skill} guidance={g.guidance} suggestedSearchTerms={g.suggestedSearchTerms} />
+              <ResourceGuidanceCard
+                key={g.skill}
+                skill={g.skill}
+                guidance={g.guidance}
+                suggestedSearchTerms={g.suggestedSearchTerms}
+              />
             ))}
           </div>
         )}
@@ -75,6 +94,17 @@ export default function ResourcesPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-lg font-bold text-slate-900">Browse All Resources</h2>
           <div className="flex flex-wrap items-center gap-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder='Search by meaning, e.g. "make websites responsive"'
+                className="w-72 rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                maxLength={200}
+              />
+            </div>
             <select
               value={type}
               onChange={(e) => {
@@ -108,6 +138,12 @@ export default function ResourcesPage() {
 
         {!catalogLoading && !error && catalog.items.length === 0 && (
           <EmptyState className="mt-6" icon={BookOpen} title="No resources match these filters" />
+        )}
+
+        {!catalogLoading && query && catalog.searchMode === 'semantic' && catalog.items.length > 0 && (
+          <p className="mt-3 text-xs text-slate-400">
+            Smart search: showing resources closest in meaning to "{query}".
+          </p>
         )}
 
         {!catalogLoading && catalog.items.length > 0 && (

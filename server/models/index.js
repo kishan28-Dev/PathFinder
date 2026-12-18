@@ -8,4 +8,8 @@ module.exports = {
   Roadmap: require('./Roadmap'),
   Progress: require('./Progress'),
   MentorMessage: require('./MentorMessage'),
+  ActivityLog: require('./ActivityLog'),
+  WeeklyReport: require('./WeeklyReport'),
+  AiCache: require('./AiCache'),
+  AiLog: require('./AiLog'),
 };

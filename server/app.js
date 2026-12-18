@@ -8,6 +8,11 @@ const apiRoutes = require('./routes');
 
 const app = express();
 
+// On Render/Railway/Vercel the app sits behind a proxy. Without this, every user
+// looks like the same IP to the rate limiter. Set TRUST_PROXY=0 when running locally
+// without a proxy.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === 'production' ? 1 : 0)));
+
 app.use(helmet());
 app.use(
   cors({

@@ -1,8 +1,4 @@
-const Skill = require('../models/Skill');
-
-function escapeRegex(str) {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+const { findSkillByName } = require('./resourceService');
 
 function scoreToLevel(score) {
   if (score >= 85) return 'expert';
@@ -14,10 +10,11 @@ function scoreToLevel(score) {
 
 // Writes assessed skill scores back onto the user's profile so future assessments,
 // the dashboard, and the roadmap generator all see the learner's real, verified level
-// instead of only their original self-report.
+// instead of only their original self-report. Uses the same tolerant name matching
+// as the rest of the app (findSkillByName), so "Node" updates the "Node.js" skill.
 async function applyAssessedSkillsToProfile(profile, skillScores) {
   for (const { skill: skillName, score } of skillScores) {
-    const skillDoc = await Skill.findOne({ name: new RegExp(`^${escapeRegex(skillName)}$`, 'i') });
+    const skillDoc = await findSkillByName(skillName);
     if (!skillDoc) continue;
 
     const level = scoreToLevel(score);

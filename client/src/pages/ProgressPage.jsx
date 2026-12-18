@@ -9,6 +9,8 @@ import { getProgress } from '../services/progressApi';
 import { getRoadmap } from '../services/roadmapApi';
 import { getAssessmentHistory } from '../services/assessmentApi';
 import { useProfile } from '../context/ProfileContext';
+import ScoreChart from '../components/progress/ScoreChart';
+import WeeklyReportCard from '../components/progress/WeeklyReportCard';
 import { getErrorMessage } from '../services/api';
 
 const PHASE_STATUS_ICON = {
@@ -50,6 +52,8 @@ export default function ProgressPage() {
   }
 
   const latestSkillScores = history[0]?.skillScores || [];
+  // History comes newest-first; the chart reads left (oldest) to right (newest).
+  const chartPoints = [...history].reverse().map((h) => ({ date: h.createdAt, score: h.overallScore }));
 
   return (
     <div className="space-y-6">
@@ -74,13 +78,17 @@ export default function ProgressPage() {
         </Card>
       </div>
 
+      <WeeklyReportCard />
+
       <Card>
         <h3 className="font-semibold text-slate-900">Roadmap Phase Progress</h3>
         <ul className="mt-4 space-y-3">
           {roadmap.phases.map((phase) => (
             <li key={phase.order} className="flex items-center gap-3">
               {PHASE_STATUS_ICON[phase.status]}
-              <span className={`text-sm ${phase.status === 'upcoming' ? 'text-slate-400' : 'text-slate-700'}`}>
+              <span
+                className={`text-sm ${phase.status === 'upcoming' ? 'text-slate-400' : 'text-slate-700'}`}
+              >
                 Phase {phase.order}: {phase.title}
               </span>
             </li>
@@ -108,10 +116,23 @@ export default function ProgressPage() {
       {history.length > 0 && (
         <Card>
           <h3 className="font-semibold text-slate-900">Quiz Score History</h3>
+          <p className="mt-0.5 text-sm text-slate-500">
+            How your overall assessment score changed over time.
+          </p>
+          <div className="mt-4">
+            <ScoreChart points={chartPoints} />
+          </div>
           <ul className="mt-4 divide-y divide-slate-100">
             {history.map((h) => (
               <li key={h._id} className="flex items-center justify-between py-2.5 text-sm">
-                <span className="text-slate-500">{new Date(h.createdAt).toLocaleDateString()}</span>
+                <span className="text-slate-500">
+                  {new Date(h.createdAt).toLocaleDateString()}
+                  {h.mode === 'adaptive' && (
+                    <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">
+                      Adaptive
+                    </span>
+                  )}
+                </span>
                 <span className="font-semibold text-slate-800">{h.overallScore}%</span>
               </li>
             ))}
